@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Profit Scope | 仕入れ判定</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4F46E5; /* Indigo 600 */
+            --primary-hover: #4338CA; /* Indigo 700 */
+            --bg-gradient: linear-gradient(135deg, #F3F4F6 0%, #E5E7EB 100%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --text-main: #1F2937; /* Gray 800 */
+            --text-sub: #6B7280; /* Gray 500 */
+            --border-color: #E5E7EB; /* Gray 200 */
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            
+            /* Ranks */
+            --rank-s: linear-gradient(135deg, #10B981, #059669); /* Emerald */
+            --rank-a: linear-gradient(135deg, #F59E0B, #D97706); /* Amber */
+            --rank-b: linear-gradient(135deg, #8B5CF6, #7C3AED); /* Violet */
+            --rank-ng: linear-gradient(135deg, #EF4444, #DC2626); /* Red */
+        }
+
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            margin: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 10px 0;
+            margin-bottom: 10px;
+        }
+
+        .app-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #4F46E5, #8B5CF6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.02em;
+            margin: 0;
+        }
+        
+        .app-subtitle {
+            font-size: 0.85rem;
+            color: var(--text-sub);
+            margin-top: 4px;
+            font-weight: 500;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: var(--shadow-lg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+
+        /* Mode Switch */
+        .mode-switch {
+            display: flex;
+            background: #F3F4F6;
+            padding: 4px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-sub);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .mode-btn.active {
+            background: white;
+            color: var(--primary-color);
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* Inputs */
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-sub);
+            letter-spacing: 0.02em;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 12px;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid transparent;
+            background-color: #F9FAFB;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: var(--text-main);
+            transition: all 0.2s;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.03);
+        }
+
+        input[type="number"]:focus, select:focus {
+            outline: none;
+            background-color: white;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        /* Simulation Table */
+        .simulation-box {
+            display: none;
+            background: #F8FAFC;
+            border-radius: 16px;
+            overflow: hidden;
+            margin: 24px 0;
+            border: 1px solid var(--border-color);
+        }
+
+        .sim-header {
+            background: #F1F5F9;
+            padding: 12px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-sub);
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: center;
+            font-size: 0.9rem;
+            border-bottom: 1px solid #E2E8F0;
+        }
+
+        th {
+            font-weight: 600;
+            color: var(--text-sub);
+            font-size: 0.8rem;
+        }
+
+        td {
+            font-weight: 500;
+        }
+
+        .target-row {
+            background-color: #ECFDF5; /* Green 50 */
+            color: #065F46;
+        }
+
+        /* Verdict Box */
+        .result-area {
+            display: none;
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .verdict-box {
+            padding: 32px 24px;
+            border-radius: 24px;
+            text-align: center;
+            color: white;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .verdict-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            backdrop-filter: blur(4px);
+        }
+
+        .verdict-title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin: 0 0 8px 0;
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+        }
+
+        .verdict-desc {
+            font-size: 0.95rem;
+            opacity: 0.9;
+            margin-bottom: 24px;
+            font-weight: 500;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 16px;
+            border-radius: 16px;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            opacity: 0.8;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .stat-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        .break-even {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+        }
+
+        /* Buttons */
+        .copy-btn {
+            background: white;
+            color: var(--text-main);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            margin-top: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+
+        .copy-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Details */
+        details {
+            margin-top: 24px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 16px;
+        }
+
+        summary {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            cursor: pointer;
+            list-style: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        summary::before {
+            content: '⚙️';
+            font-size: 1rem;
+        }
+
+        .settings-content {
+            margin-top: 16px;
+            background: #F9FAFB;
+            padding: 16px;
+            border-radius: 12px;
+        }
+
+        /* Utility Classes */
+        .bg-s { background: var(--rank-s); }
+        .bg-a { background: var(--rank-a); }
+        .bg-b { background: var(--rank-b); }
+        .bg-ng { background: var(--rank-ng); }
+
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <h1 class="app-title">Profit Scope</h1>
+            <div class="app-subtitle">Smart Resale Calculator</div>
+        </header>
+
+        <div class="card">
+            <div class="mode-switch">
+                <button class="mode-btn active" onclick="setMode('foreign')" id="btnForeign">海外仕入 ($)</button>
+                <button class="mode-btn" onclick="setMode('jpy')" id="btnJpy">国内仕入 (円)</button>
+            </div>
+
+            <div class="input-group">
+                <label id="costLabel">仕入れ値 (USD)</label>
+                <div class="input-row">
+                    <input type="number" id="cost" placeholder="10" oninput="calc()" inputmode="decimal">
+                    <div style="flex: 0 0 35%;" id="multiplierWrapper">
+                        <select id="multiplier" onchange="calc()">
+                            <option value="35">×35</option>
+                            <option value="30">×30</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>販売予定価格 (JPY)</label>
+                <input type="number" id="price" placeholder="2999" oninput="calc()" inputmode="decimal">
+            </div>
+
+            <!-- Simulation Table -->
+            <div class="simulation-box" id="simBox">
+                <div class="sim-header">目標販売価格シミュレーション</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ランク</th>
+                            <th>目標原価率</th>
+                            <th>必要価格</th>
+                        </tr>
+                    </thead>
+                    <tbody id="simTableBody"></tbody>
+                </table>
+            </div>
+
+            <details>
+                <summary>詳細設定 (手数料・送料)</summary>
+                <div class="settings-content">
+                    <div class="input-group">
+                        <label>販売手数料 (%)</label>
+                        <input type="number" id="commissionRate" value="10" inputmode="decimal" oninput="calc()">
+                    </div>
+                    <div class="input-group" style="margin-bottom: 0;">
+                        <label>送料 (円)</label>
+                        <input type="number" id="shippingCost" value="210" inputmode="numeric" oninput="calc()">
+                    </div>
+                </div>
+            </details>
+        </div>
+
+        <div class="result-area" id="resultArea">
+            <div class="verdict-box" id="vBox">
+                <div class="verdict-badge">判定結果</div>
+                <h2 class="verdict-title" id="vTitle">S判定</h2>
+                <div class="verdict-desc" id="vDesc">素晴らしい利益率です</div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">見込み利益</div>
+                        <div class="stat-value" id="vProfit">¥0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">原価率</div>
+                        <div class="stat-value" id="vRate">0%</div>
+                    </div>
+                </div>
+
+                <div class="break-even">
+                    損益分岐点: <span id="vBreakEven" style="font-weight: 700;">¥0</span>
+                </div>
+
+                <button class="copy-btn" onclick="copyResult()">結果をコピー</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isForeignMode = true;
+
+        function setMode(mode) {
+            isForeignMode = (mode === 'foreign');
+            document.getElementById('btnForeign').className = isForeignMode ? 'mode-btn active' : 'mode-btn';
+            document.getElementById('btnJpy').className = isForeignMode ? 'mode-btn' : 'mode-btn active';
+
+            const multiWrapper = document.getElementById('multiplierWrapper');
+            const costInput = document.getElementById('cost');
+
+            if (isForeignMode) {
+                multiWrapper.style.display = 'block';
+                costInput.placeholder = '10';
+                document.getElementById('costLabel').innerText = '仕入れ値 (USD)';
+            } else {
+                multiWrapper.style.display = 'none';
+                costInput.placeholder = '1000';
+                document.getElementById('costLabel').innerText = '仕入れ値 (JPY)';
+            }
+            calc();
+        }
+
+        function calc() {
+            const costVal = parseFloat(document.getElementById('cost').value);
+            const priceVal = parseFloat(document.getElementById('price').value);
+            const commissionRate = parseFloat(document.getElementById('commissionRate').value) || 10;
+            const shippingCost = parseFloat(document.getElementById('shippingCost').value) || 210;
+
+            const feeRateDecimal = commissionRate / 100;
+
+            // 1. Calculate Final Cost
+            let finalCost = 0;
+            if (costVal) {
+                if (isForeignMode) {
+                    const multi = parseFloat(document.getElementById('multiplier').value);
+                    finalCost = costVal * multi;
+                } else {
+                    finalCost = costVal;
+                }
+            }
+
+            // 2. Simulation Table
+            if (finalCost > 0) {
+                document.getElementById('simBox').style.display = 'block';
+                renderSimTable(finalCost, feeRateDecimal, shippingCost);
+            } else {
+                document.getElementById('simBox').style.display = 'none';
+            }
+
+            // 3. Verdict
+            if (!finalCost || !priceVal) {
+                document.getElementById('resultArea').style.display = 'none';
+                return;
+            }
+
+            // Sales Calculation
+            const fee = priceVal * feeRateDecimal;
+            const netSales = priceVal - fee - shippingCost;
+            const profit = netSales - finalCost;
+
+            // Break-even
+            const breakEvenPrice = (finalCost + shippingCost) / (1 - feeRateDecimal);
+
+            // Cost Rate
+            let rate = 0;
+            if (netSales > 0) {
+                rate = (finalCost / netSales) * 100;
+            } else {
+                rate = 999;
+            }
+
+            // Judgment Logic
+            let rank = "";
+            let desc = "";
+            let colorClass = "";
+
+            if (profit < 0) {
+                rank = "仕入れNG";
+                desc = "赤字リスクがあります";
+                colorClass = "bg-ng";
+            } else if (profit < 100) {
+                rank = "C判定";
+                desc = "利益が少なすぎます";
+                colorClass = "bg-ng";
+            } else if (rate <= 40) { // S
+                rank = "S判定";
+                desc = "最高の利益率です！";
+                colorClass = "bg-s";
+            } else if (rate <= 55) { // A
+                rank = "A判定";
+                desc = "合格ラインです";
+                colorClass = "bg-a";
+            } else if (rate <= 65) { // B
+                rank = "B判定";
+                desc = "キャッシュフロー重視ならOK";
+                colorClass = "bg-b";
+            } else {
+                rank = "見送り";
+                desc = "原価率が高すぎます";
+                colorClass = "bg-ng";
+            }
+
+            // Update Display
+            document.getElementById('vTitle').innerText = rank;
+            document.getElementById('vDesc').innerText = desc;
+            document.getElementById('vProfit').innerText = "¥" + Math.floor(profit).toLocaleString();
+            document.getElementById('vRate').innerText = rate.toFixed(1) + "%";
+            document.getElementById('vBreakEven').innerText = "¥" + Math.ceil(breakEvenPrice).toLocaleString();
+
+            const box = document.getElementById('vBox');
+            box.className = 'verdict-box ' + colorClass;
+
+            document.getElementById('resultArea').style.display = 'block';
+        }
+
+        function renderSimTable(estCost, feeRate, shipping) {
+            const targets = [
+                { rank: "S", rate: 40, label: "S" },
+                { rank: "A", rate: 55, label: "A" },
+                { rank: "B", rate: 65, label: "B" }
+            ];
+
+            let html = "";
+
+            targets.forEach(t => {
+                const netSalesNeeded = estCost / (t.rate / 100);
+                const priceNeeded = (netSalesNeeded + shipping) / (1 - feeRate);
+                let rowClass = (t.rank === "S") ? "target-row" : "";
+
+                html += `<tr class="${rowClass}">
+                  <td><b>${t.label}</b></td>
+                  <td>${t.rate}%以下</td>
+                  <td>${Math.ceil(priceNeeded).toLocaleString()}円</td>
+                </tr>`;
+            });
+
+            document.getElementById('simTableBody').innerHTML = html;
+        }
+
+        function copyResult() {
+            const title = document.getElementById('vTitle').innerText;
+            const profit = document.getElementById('vProfit').innerText;
+            const rate = document.getElementById('vRate').innerText;
+            const breakEven = document.getElementById('vBreakEven').innerText;
+            const cost = document.getElementById('cost').value;
+            const price = document.getElementById('price').value;
+
+            const text = `【Profit Scope: ${title}】\n仕入れ: ${cost}\n販売: ${price}円\n利益: ${profit}\n原価率: ${rate}\n損益分岐: ${breakEven}`;
+
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.querySelector('.copy-btn');
+                const originalText = btn.innerText;
+                btn.innerText = "コピーしました！";
+                setTimeout(() => {
+                    btn.innerText = originalText;
+                }, 2000);
+            });
+        }
+    </script>
+
+</body>
+</html>
